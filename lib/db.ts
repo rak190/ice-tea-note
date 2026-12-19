@@ -951,11 +951,10 @@ export function ensureInitialSeed(): Promise<string | null> {
         }
 
         const now = Date.now();
-        const { folders, notes } = buildDemoRecords(now);
-        const teachingFolders = buildTeachingStarterFolders(now);
-        await db.folders.bulkAdd([...folders, ...teachingFolders]);
+        const { folders, notes, welcomeNoteId } = buildStarterRecords(now);
+        await db.folders.bulkAdd(folders);
         await db.notes.bulkAdd(notes);
-        return DEMO_FALLACIES_NOTE_ID;
+        return welcomeNoteId;
       })
       .catch((error) => {
         seedPromise = null;
@@ -964,6 +963,127 @@ export function ensureInitialSeed(): Promise<string | null> {
   }
 
   return seedPromise;
+}
+
+function buildStarterRecords(now: number): {
+  folders: Folder[];
+  notes: Note[];
+  welcomeNoteId: string;
+} {
+  const workspaceFolderId = "folder-starter-workspace";
+  const myNotesFolderId = "folder-my-notes";
+  const welcomeNoteId = "note-welcome-icetea";
+
+  const folders: Folder[] = [
+    {
+      id: workspaceFolderId,
+      name: "Workspace",
+      type: "semester",
+      parentId: null,
+      workspace: "university",
+      color: "#6366f1",
+      icon: "GraduationCap",
+      createdAt: now,
+    },
+    {
+      id: myNotesFolderId,
+      name: "My Notes",
+      type: "subject",
+      parentId: workspaceFolderId,
+      workspace: "university",
+      color: "#f59e0b",
+      icon: "Notebook",
+      createdAt: now + 1,
+    },
+  ];
+
+  const welcomeDoc: JSONContent = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: "Welcome to ICE-TEA Note — your local-first, offline-capable bilingual English + Khmer notebook. Everything you write is saved automatically in your browser's IndexedDB.",
+          },
+        ],
+      },
+      {
+        type: "heading",
+        attrs: { level: 2 },
+        content: [{ type: "text", text: "Quick Start Guide" }],
+      },
+      {
+        type: "bulletList",
+        content: [
+          {
+            type: "listItem",
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  { type: "text", marks: [{ type: "bold" }], text: "Insert blocks with / : " },
+                  {
+                    type: "text",
+                    text: "Type / anywhere in the editor to insert headings, checklists, tables, code blocks, Mermaid diagrams, math formulas, callouts, or toggle blocks.",
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: "listItem",
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  { type: "text", marks: [{ type: "bold" }], text: "Customize Khmer Fonts & Themes: " },
+                  {
+                    type: "text",
+                    text: "Click Appearance in the top-right bar to pair Khmer and English fonts, adjust line height for subscripts, and switch between 6 themes.",
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: "listItem",
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  { type: "text", marks: [{ type: "bold" }], text: "Export & JSON Backups: " },
+                  {
+                    type: "text",
+                    text: "Use the Export menu in the top-right bar to download a full .json backup of your workspace, export Markdown (.md), or print to PDF.",
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  const welcomePlain =
+    "Welcome to ICE-TEA Note — your local-first, offline-capable bilingual English + Khmer notebook. Everything you write is saved automatically in your browser's IndexedDB.\n\nQuick Start Guide\n- Insert blocks with / : Type / anywhere in the editor to insert headings, checklists, tables, code blocks, Mermaid diagrams, math formulas, callouts, or toggle blocks.\n- Customize Khmer Fonts & Themes: Click Appearance in the top-right bar to pair Khmer and English fonts, adjust line height for subscripts, and switch between 6 themes.\n- Export & JSON Backups: Use the Export menu in the top-right bar to download a full .json backup of your workspace, export Markdown (.md), or print to PDF.";
+
+  const notes: Note[] = [
+    {
+      id: welcomeNoteId,
+      title: "Welcome to ICE-TEA Note",
+      folderId: myNotesFolderId,
+      contentJSON: serializeTiptapToContentDoc(welcomeDoc, welcomePlain),
+      tags: ["guide"],
+      isPinned: false,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+
+  return { folders, notes, welcomeNoteId };
 }
 
 /**
