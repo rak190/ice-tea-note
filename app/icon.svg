@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="55%" stop-color="#d97706" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+    <linearGradient id="teaGrad" x1="160" y1="224" x2="352" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.52" />
+      <stop offset="100%" stop-color="#78350f" stop-opacity="0.48" />
+    </linearGradient>
+  </defs>
+  <rect x="20" y="20" width="472" height="472" rx="124" fill="url(#bgGrad)" />
+  <rect x="28" y="28" width="456" height="456" rx="116" stroke="#ffffff" stroke-opacity="0.24" stroke-width="12" />
+  <!-- Angled Straw -->
+  <path
+    d="M294 156L330 90L374 102"
+    stroke="#fef3c7"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Tea Liquid Duotone Fill -->
+  <path
+    d="M166 240H346L325 398C323.5 409 314 417 303 417H209C198 417 188.5 409 187 398L166 240Z"
+    fill="url(#teaGrad)"
+  />
+  <!-- Floating Ice Cubes -->
+  <rect
+    x="186"
+    y="214"
+    width="70"
+    height="70"
+    rx="18"
+    transform="rotate(-12 186 214)"
+    fill="#ffffff"
+    fill-opacity="0.9"
+  />
+  <rect
+    x="264"
+    y="246"
+    width="64"
+    height="64"
+    rx="16"
+    transform="rotate(14 264 246)"
+    fill="#ffffff"
+    fill-opacity="0.68"
+  />
+  <!-- Tapered Iced-Tea Glass Outline -->
+  <path
+    d="M148 156H364L332 398C330 411.5 318.5 422 305 422H207C193.5 422 182 411.5 180 398L148 156Z"
+    stroke="#ffffff"
+    stroke-width="22"
+    stroke-linejoin="round"
+  />
+  <!-- Subtle Note Lines -->
+  <path
+    d="M208 354H304M222 384H282"
+    stroke="#ffffff"
+    stroke-opacity="0.62"
+    stroke-width="16"
+    stroke-linecap="round"
+  />
+  <!-- Fresh Emerald Mint / Tea Leaf -->
+  <path
+    d="M346 168C354 122 392 98 434 108C428 152 396 182 346 168Z"
+    fill="#34d399"
+    stroke="#ffffff"
+    stroke-opacity="0.78"
+    stroke-width="10"
+    stroke-linejoin="round"
+  />
+</svg>

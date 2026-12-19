@@ -1,5 +1,5 @@
 {
-  "name": "khmernote-studio",
+  "name": "ice-tea-note",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,6 +9,31 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@floating-ui/dom": "^1.8.1",
+    "@phosphor-icons/react": "^2.1.10",
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-bubble-menu": "^3.35.3",
+    "@tiptap/extension-code-block-lowlight": "^3.35.3",
+    "@tiptap/extension-color": "^3.35.3",
+    "@tiptap/extension-highlight": "^3.35.3",
+    "@tiptap/extension-list": "^3.35.3",
+    "@tiptap/extension-mathematics": "^3.35.3",
+    "@tiptap/extension-placeholder": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/extension-text-style": "^3.35.3",
+    "@tiptap/markdown": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "@tiptap/suggestion": "^3.35.3",
+    "@types/katex": "^0.16.8",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "highlight.js": "^11.13.0",
+    "katex": "^0.19.1",
+    "lowlight": "^3.3.0",
+    "lucide-react": "^1.94.0",
+    "mermaid": "^13.0.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

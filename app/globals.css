@@ -1,26 +1,677 @@
 @import "tailwindcss";
 
+:root,
+html[data-theme="notion-dark"] {
+  color-scheme: dark;
+  --bg-canvas: #191919;
+  --bg-sidebar: #202020;
+  --bg-surface: #262626;
+  --bg-elevated: #2f2f2f;
+  --bg-input: #141414;
+  --bg-hover: rgba(255, 255, 255, 0.055);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #ededec;
+  --text-secondary: #a5a5a2;
+  --text-muted: #787774;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+  --study-banner-bg: rgba(245, 158, 11, 0.12);
+  --study-banner-border: rgba(245, 158, 11, 0.32);
+  --study-banner-text: #fbbf24;
+
+  /* Code block syntax palette (dark) */
+  --code-bg: #14151a;
+  --code-header: #1c1e26;
+  --code-text: #e2e8f0;
+  --hljs-comment: #6e7b8b;
+  --hljs-keyword: #c678dd;
+  --hljs-string: #98c379;
+  --hljs-number: #d19a66;
+  --hljs-title: #61afef;
+  --hljs-attr: #e5c07b;
+  --hljs-built-in: #56b6c2;
+  --hljs-deletion: #e06c75;
+}
+
+html[data-theme="paper-light"] {
+  color-scheme: light;
+  --bg-canvas: #ffffff;
+  --bg-sidebar: #f7f7f5;
+  --bg-surface: #f1f1ef;
+  --bg-elevated: #ffffff;
+  --bg-input: #ffffff;
+  --bg-hover: rgba(15, 23, 42, 0.05);
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.17);
+  --text-primary: #1f2328;
+  --text-secondary: #57606a;
+  --text-muted: #8c959f;
+  --scrollbar-thumb: rgba(15, 23, 42, 0.16);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.28);
+  --study-banner-bg: rgba(245, 158, 11, 0.14);
+  --study-banner-border: rgba(217, 119, 6, 0.35);
+  --study-banner-text: #92400e;
+
+  /* Code block syntax palette (light) */
+  --code-bg: #f6f8fa;
+  --code-header: #edf0f3;
+  --code-text: #24292f;
+  --hljs-comment: #6e7781;
+  --hljs-keyword: #cf222e;
+  --hljs-string: #0a3069;
+  --hljs-number: #0550ae;
+  --hljs-title: #8250df;
+  --hljs-attr: #953800;
+  --hljs-built-in: #116329;
+  --hljs-deletion: #82071e;
+}
+
+html[data-theme="tokyo-night"] {
+  color-scheme: dark;
+  --bg-canvas: #1a1b26;
+  --bg-sidebar: #16161e;
+  --bg-surface: #24283b;
+  --bg-elevated: #292e42;
+  --bg-input: #13141c;
+  --bg-hover: rgba(192, 202, 245, 0.07);
+  --border-subtle: rgba(169, 177, 214, 0.11);
+  --border-strong: rgba(169, 177, 214, 0.21);
+  --text-primary: #c0caf5;
+  --text-secondary: #9aa5ce;
+  --text-muted: #565f89;
+  --scrollbar-thumb: rgba(154, 165, 206, 0.2);
+  --scrollbar-thumb-hover: rgba(154, 165, 206, 0.34);
+
+  --code-bg: #13141d;
+  --code-header: #1d202f;
+  --code-text: #c0caf5;
+  --hljs-comment: #565f89;
+  --hljs-keyword: #bb9af7;
+  --hljs-string: #9ece6a;
+  --hljs-number: #ff9e64;
+  --hljs-title: #7aa2f7;
+  --hljs-attr: #e0af68;
+  --hljs-built-in: #2ac3de;
+  --hljs-deletion: #f7768e;
+}
+
+html[data-theme="nord"] {
+  color-scheme: dark;
+  --bg-canvas: #2e3440;
+  --bg-sidebar: #272c36;
+  --bg-surface: #3b4252;
+  --bg-elevated: #434c5e;
+  --bg-input: #242933;
+  --bg-hover: rgba(236, 239, 244, 0.07);
+  --border-subtle: rgba(216, 222, 233, 0.12);
+  --border-strong: rgba(216, 222, 233, 0.22);
+  --text-primary: #eceff4;
+  --text-secondary: #d8dee9;
+  --text-muted: #81a1c1;
+  --scrollbar-thumb: rgba(216, 222, 233, 0.2);
+  --scrollbar-thumb-hover: rgba(216, 222, 233, 0.34);
+
+  --code-bg: #242933;
+  --code-header: #2c323f;
+  --code-text: #eceff4;
+  --hljs-comment: #616e88;
+  --hljs-keyword: #81a1c1;
+  --hljs-string: #a3be8c;
+  --hljs-number: #b48ead;
+  --hljs-title: #88c0d0;
+  --hljs-attr: #ebcb8b;
+  --hljs-built-in: #8fbcbb;
+  --hljs-deletion: #bf616a;
+}
+
+html[data-theme="catppuccin-mocha"] {
+  color-scheme: dark;
+  --bg-canvas: #1e1e2e;
+  --bg-sidebar: #181825;
+  --bg-surface: #313244;
+  --bg-elevated: #45475a;
+  --bg-input: #11111b;
+  --bg-hover: rgba(205, 214, 244, 0.07);
+  --border-subtle: rgba(205, 214, 244, 0.1);
+  --border-strong: rgba(205, 214, 244, 0.2);
+  --text-primary: #cdd6f4;
+  --text-secondary: #a6adc8;
+  --text-muted: #7f849c;
+  --scrollbar-thumb: rgba(166, 173, 200, 0.2);
+  --scrollbar-thumb-hover: rgba(166, 173, 200, 0.34);
+
+  --code-bg: #151521;
+  --code-header: #232336;
+  --code-text: #cdd6f4;
+  --hljs-comment: #6c7086;
+  --hljs-keyword: #cba6f7;
+  --hljs-string: #a6e3a1;
+  --hljs-number: #fab387;
+  --hljs-title: #89b4fa;
+  --hljs-attr: #f9e2af;
+  --hljs-built-in: #94e2d5;
+  --hljs-deletion: #f38ba8;
+}
+
+html[data-theme="warm-sepia"] {
+  color-scheme: light;
+  --bg-canvas: #fbf6ec;
+  --bg-sidebar: #f3ead8;
+  --bg-surface: #ebe0ca;
+  --bg-elevated: #fffbf2;
+  --bg-input: #fffdf8;
+  --bg-hover: rgba(67, 46, 24, 0.06);
+  --border-subtle: rgba(92, 67, 38, 0.13);
+  --border-strong: rgba(92, 67, 38, 0.23);
+  --text-primary: #2d2216;
+  --text-secondary: #5e4b36;
+  --text-muted: #8c755b;
+  --scrollbar-thumb: rgba(92, 67, 38, 0.2);
+  --scrollbar-thumb-hover: rgba(92, 67, 38, 0.35);
+  --study-banner-bg: rgba(217, 119, 6, 0.14);
+  --study-banner-border: rgba(180, 83, 9, 0.35);
+  --study-banner-text: #92400e;
+
+  --code-bg: #f3ead8;
+  --code-header: #e8dcc4;
+  --code-text: #2d2216;
+  --hljs-comment: #8c755b;
+  --hljs-keyword: #9a3412;
+  --hljs-string: #166534;
+  --hljs-number: #1d4ed8;
+  --hljs-title: #6d28d9;
+  --hljs-attr: #b45309;
+  --hljs-built-in: #0f766e;
+  --hljs-deletion: #b91c1c;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Default Accent (Blue) */
+  --accent-primary: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-soft: rgba(59, 130, 246, 0.15);
+  --accent-border: rgba(59, 130, 246, 0.42);
+  --accent-ring: rgba(59, 130, 246, 0.32);
+
+  /* Dual-Script Font Engine Defaults */
+  --selected-latin-font: var(--font-inter);
+  --selected-khmer-font: var(--font-kantumruy-pro);
+  --selected-khmer-heading-font: var(--font-kantumruy-pro);
+  --selected-code-font: var(--font-jetbrains-mono);
+
+  --font-note-body: var(--selected-latin-font), var(--selected-khmer-font), sans-serif;
+  --font-note-heading: var(--selected-latin-font), var(--selected-khmer-heading-font), sans-serif;
+  --font-note-code: var(--selected-code-font), var(--selected-khmer-font), monospace;
+  --font-code: var(--font-note-code);
+
+  /* Reading Comfort Defaults */
+  --note-font-size: 16px;
+  --note-line-height: 1.85;
+  --note-max-width: 900px;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-inter), var(--font-kantumruy-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--selected-code-font), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
 }
 
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-inter), var(--font-kantumruy-pro), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+/* Dual-Script Note Typography */
+.note-heading-typography {
+  font-family: var(--font-note-heading);
+  line-height: 1.62;
+  letter-spacing: -0.01em;
+}
+
+.note-body-typography {
+  font-family: var(--font-note-body);
+  font-size: var(--note-font-size);
+  line-height: var(--note-line-height);
+}
+
+.note-code-typography {
+  font-family: var(--font-note-code);
+}
+
+.bilingual-ui-line {
+  line-height: 1.55;
+}
+
+/* Accent-aware range slider */
+input[type="range"].studio-slider {
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+/* Subtle theme-aware scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* ─── TipTap v3 Bilingual Block Editor Styling ─────────────────────────────── */
+.khmernote-editor .tiptap {
+  outline: none;
+  min-height: 55vh;
+  font-family: var(--font-note-body);
+  font-size: var(--note-font-size);
+  line-height: var(--note-line-height);
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.khmernote-editor .tiptap > * + * {
+  margin-top: 0.65em;
+}
+
+/* Placeholder hints */
+.khmernote-editor .tiptap p.is-editor-empty:first-child::before,
+.khmernote-editor .tiptap p.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--text-muted);
+  opacity: 0.72;
+  pointer-events: none;
+  height: 0;
+}
+
+/* Headings inherit Dual-Script --font-note-heading with Khmer-safe line height */
+.khmernote-editor .tiptap h1,
+.khmernote-editor .tiptap h2,
+.khmernote-editor .tiptap h3 {
+  font-family: var(--font-note-heading);
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.012em;
+  padding-top: 0.12em;
+  padding-bottom: 0.08em;
+}
+
+.khmernote-editor .tiptap h1 {
+  font-size: calc(var(--note-font-size) * 1.65);
+  line-height: 1.58;
+  margin-top: 1.15em;
+}
+
+.khmernote-editor .tiptap h2 {
+  font-size: calc(var(--note-font-size) * 1.35);
+  line-height: 1.58;
+  margin-top: 1em;
+}
+
+.khmernote-editor .tiptap h3 {
+  font-size: calc(var(--note-font-size) * 1.14);
+  line-height: 1.6;
+  margin-top: 0.85em;
+}
+
+/* Inline marks */
+.khmernote-editor .tiptap strong {
+  font-weight: 700;
+}
+
+.khmernote-editor .tiptap a {
+  color: var(--accent-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.khmernote-editor .tiptap :not(pre) > code {
+  font-family: var(--font-note-code);
+  font-size: 0.88em;
+  padding: 0.14em 0.42em;
+  border-radius: 0.375rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent-primary);
+}
+
+.khmernote-editor .tiptap mark {
+  border-radius: 0.25rem;
+  padding: 0.08em 0.22em;
+  box-decoration-break: clone;
+}
+
+/* Lists & Task Checklists */
+.khmernote-editor .tiptap ul:not([data-type="taskList"]) {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+}
+
+.khmernote-editor .tiptap ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+}
+
+.khmernote-editor .tiptap li {
+  margin-top: 0.22em;
+}
+
+.khmernote-editor .tiptap li > p {
+  margin: 0;
+}
+
+.khmernote-editor .tiptap ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.khmernote-editor .tiptap ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+.khmernote-editor .tiptap ul[data-type="taskList"] li > label {
+  flex: 0 0 auto;
+  margin-top: 0.32em;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.khmernote-editor .tiptap ul[data-type="taskList"] li > label input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+  border-radius: 0.25rem;
+}
+
+.khmernote-editor .tiptap ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.khmernote-editor .tiptap ul[data-type="taskList"] li[data-checked="true"] > div {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* Blockquote & Divider */
+.khmernote-editor .tiptap blockquote {
+  border-left: 3px solid var(--accent-primary);
+  background-color: var(--bg-hover);
+  padding: 0.55rem 1rem;
+  border-radius: 0 0.65rem 0.65rem 0;
+  color: var(--text-secondary);
+}
+
+.khmernote-editor .tiptap hr {
+  border: none;
+  border-top: 1px solid var(--border-strong);
+  margin: 1.4rem 0;
+}
+
+/* Resizable Tables */
+.khmernote-editor .tiptap .tableWrapper {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.khmernote-editor .tiptap table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+
+.khmernote-editor .tiptap th,
+.khmernote-editor .tiptap td {
+  min-width: 80px;
+  border: 1px solid var(--border-strong);
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+  position: relative;
+  font-family: var(--font-note-body);
+  font-size: calc(var(--note-font-size) * 0.94);
+  line-height: var(--note-line-height);
+}
+
+.khmernote-editor .tiptap th {
+  background-color: var(--bg-surface);
+  font-weight: 600;
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.khmernote-editor .tiptap td {
+  background-color: transparent;
+}
+
+.khmernote-editor .tiptap .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+
+.khmernote-editor .tiptap .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: -2px;
+  width: 4px;
+  background-color: var(--accent-primary);
+  pointer-events: none;
+}
+
+.khmernote-editor .tiptap.resize-cursor {
+  cursor: col-resize;
+}
+
+/* Lowlight Syntax Highlighting Tokens */
+.khmernote-code-pre {
+  font-family: var(--font-note-code);
+  background-color: var(--code-bg);
+  color: var(--code-text);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.khmernote-code-pre .hljs-comment,
+.khmernote-code-pre .hljs-quote {
+  color: var(--hljs-comment);
+  font-style: italic;
+}
+
+.khmernote-code-pre .hljs-keyword,
+.khmernote-code-pre .hljs-selector-tag,
+.khmernote-code-pre .hljs-subst {
+  color: var(--hljs-keyword);
+}
+
+.khmernote-code-pre .hljs-string,
+.khmernote-code-pre .hljs-doctag,
+.khmernote-code-pre .hljs-regexp {
+  color: var(--hljs-string);
+}
+
+.khmernote-code-pre .hljs-number,
+.khmernote-code-pre .hljs-literal,
+.khmernote-code-pre .hljs-variable,
+.khmernote-code-pre .hljs-template-variable {
+  color: var(--hljs-number);
+}
+
+.khmernote-code-pre .hljs-title,
+.khmernote-code-pre .hljs-section,
+.khmernote-code-pre .hljs-function .hljs-title {
+  color: var(--hljs-title);
+}
+
+.khmernote-code-pre .hljs-attr,
+.khmernote-code-pre .hljs-attribute,
+.khmernote-code-pre .hljs-type,
+.khmernote-code-pre .hljs-class .hljs-title {
+  color: var(--hljs-attr);
+}
+
+.khmernote-code-pre .hljs-built_in,
+.khmernote-code-pre .hljs-symbol,
+.khmernote-code-pre .hljs-meta {
+  color: var(--hljs-built-in);
+}
+
+.khmernote-code-pre .hljs-deletion {
+  color: var(--hljs-deletion);
+}
+
+/* KaTeX Math Blocks & Inline Math */
+.khmernote-editor .tiptap .tiptap-mathematics-render {
+  border-radius: 0.45rem;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.khmernote-editor .tiptap .tiptap-mathematics-render--editable {
+  cursor: pointer;
+}
+
+.khmernote-editor .tiptap .tiptap-mathematics-render[data-type="inline-math"] {
+  display: inline-block;
+  padding: 0.05rem 0.35rem;
+  margin: 0 0.1rem;
+  border: 1px solid transparent;
+  background-color: var(--bg-surface);
+}
+
+.khmernote-editor .tiptap .tiptap-mathematics-render[data-type="inline-math"]:hover {
+  border-color: var(--accent-border);
+  background-color: var(--accent-soft);
+}
+
+.khmernote-editor .tiptap .tiptap-mathematics-render[data-type="block-math"] {
+  display: block;
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  text-align: center;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  overflow-x: auto;
+}
+
+.khmernote-editor .tiptap .tiptap-mathematics-render[data-type="block-math"]:hover {
+  border-color: var(--accent-border);
+}
+
+/* Ensure ProseMirror NodeView content blocks flow cleanly inside callouts & toggles */
+.khmernote-nested-content > div > * + * {
+  margin-top: 0.45em;
+}
+
+.khmernote-nested-content p {
+  margin: 0;
+}
+
+/* ─── Phase 4: Active Recall Study Mode (<mark> blur & reveal) ────────────── */
+.study-mode-active .tiptap mark {
+  filter: blur(5px);
+  cursor: pointer;
+  transition: filter 160ms ease, opacity 160ms ease;
+  user-select: none;
+}
+
+.study-mode-active .tiptap mark:hover,
+.study-mode-active .tiptap mark[data-revealed="true"] {
+  filter: blur(0px);
+  user-select: text;
+}
+
+/* ─── Phase 4: A4 Print / Export to PDF Stylesheet ────────────────────────── */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  html,
+  body,
+  .print-root,
+  .print-main,
+  .print-scroll-container {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html[data-theme] {
+    --bg-canvas: #ffffff;
+    --bg-sidebar: #f8fafc;
+    --bg-surface: #f1f5f9;
+    --bg-elevated: #ffffff;
+    --text-primary: #111827;
+    --text-secondary: #374151;
+    --text-muted: #6b7280;
+    --border-subtle: rgba(15, 23, 42, 0.14);
+    --border-strong: rgba(15, 23, 42, 0.26);
+    --code-bg: #f8fafc;
+    --code-header: #e2e8f0;
+    --code-text: #1e293b;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-content {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .khmernote-editor .tiptap mark {
+    filter: none !important;
+  }
+
+  .khmernote-editor .tiptap pre,
+  .khmernote-editor .tiptap table,
+  .khmernote-editor .tiptap [data-type="callout-block"],
+  .khmernote-editor .tiptap [data-type="mermaid-block"] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
