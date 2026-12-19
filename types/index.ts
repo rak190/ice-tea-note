@@ -34,6 +34,19 @@ export interface Note {
   createdAt: number;
 }
 
+export type ImageAlign = "left" | "center" | "right";
+
+export interface StoredImage {
+  id: string;
+  name: string;
+  mimeType: string;
+  dataUrl: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  createdAt: number;
+}
+
 export type ThemeId =
   | "notion-dark"
   | "paper-light"

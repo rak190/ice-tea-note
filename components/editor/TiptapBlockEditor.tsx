@@ -21,7 +21,9 @@ import { StudioCodeBlock } from "@/components/editor/CodeBlockExtension";
 import { MermaidBlock } from "@/components/editor/MermaidExtension";
 import { CalloutBlock } from "@/components/editor/CalloutExtension";
 import { ToggleBlock } from "@/components/editor/ToggleExtension";
+import { ImageBlock } from "@/components/editor/ImageBlockExtension";
 import { createSlashCommandExtension } from "@/components/editor/SlashCommandExtension";
+import { compressAndStoreImage } from "@/lib/images";
 import { EditorBubbleMenu } from "@/components/editor/EditorBubbleMenu";
 import { TableFloatingToolbar } from "@/components/editor/TableFloatingToolbar";
 import {
@@ -45,6 +47,11 @@ export function TiptapBlockEditor({
   onChange,
 }: TiptapBlockEditorProps) {
   const [mathModal, setMathModal] = useState<MathModalState | null>(null);
+  const [imageStatus, setImageStatus] = useState<{
+    type: "loading" | "error";
+    message: string;
+  } | null>(null);
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
   const onChangeRef = useRef(onChange);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -89,6 +96,7 @@ export function TiptapBlockEditor({
       MermaidBlock,
       CalloutBlock,
       ToggleBlock,
+      ImageBlock,
       Mathematics.configure({
         katexOptions: {
           throwOnError: false,
@@ -134,6 +142,126 @@ export function TiptapBlockEditor({
     ...(initialContentType === "markdown"
       ? { contentType: "markdown" as const }
       : {}),
+    editorProps: {
+      handlePaste(view, event) {
+        const clipboard = event.clipboardData;
+        if (!clipboard) return false;
+
+        const imageFiles: File[] = [];
+        for (const item of Array.from(clipboard.items)) {
+          if (item.kind === "file" && item.type.startsWith("image/")) {
+            const file = item.getAsFile();
+            if (file) imageFiles.push(file);
+          }
+        }
+        if (imageFiles.length === 0 && clipboard.files.length > 0) {
+          for (const file of Array.from(clipboard.files)) {
+            if (file.type.startsWith("image/")) {
+              imageFiles.push(file);
+            }
+          }
+        }
+        if (imageFiles.length === 0) return false;
+
+        event.preventDefault();
+        setImageStatus({
+          type: "loading",
+          message:
+            imageFiles.length > 1
+              ? `Optimizing ${imageFiles.length} pasted images...`
+              : "Optimizing pasted image...",
+        });
+
+        void (async () => {
+          try {
+            const nodeType = view.state.schema.nodes.imageBlock;
+            if (!nodeType) return;
+            for (const file of imageFiles) {
+              const saved = await compressAndStoreImage(file);
+              const node = nodeType.create({
+                imageId: saved.id,
+                src: null,
+                alt: saved.name,
+                caption: "",
+                widthPercent: 100,
+                align: "center",
+              });
+              const tr = view.state.tr.replaceSelectionWith(node);
+              view.dispatch(tr);
+            }
+            setImageStatus(null);
+          } catch (err) {
+            setImageStatus({
+              type: "error",
+              message:
+                err instanceof Error ? err.message : "Failed to paste image.",
+            });
+            setTimeout(() => setImageStatus(null), 4000);
+          }
+        })();
+
+        return true;
+      },
+      handleDrop(view, event, _slice, moved) {
+        if (moved) return false;
+        const files = event.dataTransfer?.files;
+        if (!files || files.length === 0) return false;
+
+        const imageFiles = Array.from(files).filter((file) =>
+          file.type.startsWith("image/")
+        );
+        if (imageFiles.length === 0) return false;
+
+        event.preventDefault();
+        setIsDraggingImage(false);
+
+        const coords = view.posAtCoords({
+          left: event.clientX,
+          top: event.clientY,
+        });
+        let insertPos = coords?.pos ?? view.state.selection.to;
+
+        setImageStatus({
+          type: "loading",
+          message:
+            imageFiles.length > 1
+              ? `Optimizing ${imageFiles.length} dropped images...`
+              : "Optimizing dropped image...",
+        });
+
+        void (async () => {
+          try {
+            const nodeType = view.state.schema.nodes.imageBlock;
+            if (!nodeType) return;
+            for (const file of imageFiles) {
+              const saved = await compressAndStoreImage(file);
+              const node = nodeType.create({
+                imageId: saved.id,
+                src: null,
+                alt: saved.name,
+                caption: "",
+                widthPercent: 100,
+                align: "center",
+              });
+              const clampedPos = Math.min(insertPos, view.state.doc.content.size);
+              const tr = view.state.tr.insert(clampedPos, node);
+              view.dispatch(tr);
+              insertPos = clampedPos + node.nodeSize;
+            }
+            setImageStatus(null);
+          } catch (err) {
+            setImageStatus({
+              type: "error",
+              message:
+                err instanceof Error ? err.message : "Failed to drop image.",
+            });
+            setTimeout(() => setImageStatus(null), 4000);
+          }
+        })();
+
+        return true;
+      },
+    },
     onCreate({ editor: ed }) {
       migrateMathStrings(ed);
       if (initialContentType === "markdown") {
@@ -217,10 +345,37 @@ export function TiptapBlockEditor({
     <div
       ref={containerRef}
       onClick={handleContainerClick}
-      className={`khmernote-editor relative flex flex-1 flex-col ${
+      onDragOver={(e) => {
+        if (Array.from(e.dataTransfer.types).includes("Files")) {
+          setIsDraggingImage(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsDraggingImage(false);
+        }
+      }}
+      onDrop={() => setIsDraggingImage(false)}
+      className={`khmernote-editor relative flex flex-1 flex-col rounded-2xl transition ${
         isStudyMode ? "study-mode-active" : ""
+      } ${
+        isDraggingImage
+          ? "ring-2 ring-[var(--accent-primary)] ring-offset-4 ring-offset-[var(--bg-canvas)]"
+          : ""
       }`}
     >
+      {imageStatus && (
+        <div
+          className={`no-print mb-3 flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium ${
+            imageStatus.type === "error"
+              ? "border-rose-500/30 bg-rose-500/10 text-rose-400"
+              : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+          }`}
+        >
+          <span>{imageStatus.message}</span>
+        </div>
+      )}
+
       {editor && <TableFloatingToolbar editor={editor} />}
       {editor && <EditorBubbleMenu editor={editor} />}
 

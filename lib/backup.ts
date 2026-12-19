@@ -1,14 +1,16 @@
 import { db } from "@/lib/db";
+import { clearImageCache } from "@/lib/images";
 import { applySettingsToDocument, normalizeSettings } from "@/lib/typography";
-import type { AppSettings, Folder, Note } from "@/types";
+import type { AppSettings, Folder, Note, StoredImage } from "@/types";
 
 export interface WorkspaceBackupPayload {
   app: "ICE-TEA Note";
-  schemaVersion: 2;
+  schemaVersion: 2 | 3;
   exportedAt: string;
   folders: Folder[];
   notes: Note[];
   settings: AppSettings;
+  images?: StoredImage[];
 }
 
 export function downloadTextFile(
@@ -40,11 +42,13 @@ export async function exportWorkspaceBackup(): Promise<{
   filename: string;
   foldersCount: number;
   notesCount: number;
+  imagesCount: number;
 }> {
-  const [folders, notes, rawSettings] = await Promise.all([
+  const [folders, notes, rawSettings, images] = await Promise.all([
     db.folders.toArray(),
     db.notes.toArray(),
     db.settings.get("default"),
+    db.images.toArray(),
   ]);
 
   const settings = normalizeSettings(
@@ -59,7 +63,7 @@ export async function exportWorkspaceBackup(): Promise<{
 
   const payload: WorkspaceBackupPayload = {
     app: "ICE-TEA Note",
-    schemaVersion: 2,
+    schemaVersion: 3,
     exportedAt: now.toISOString(),
     folders: folders.map((f) => ({
       ...f,
@@ -67,6 +71,7 @@ export async function exportWorkspaceBackup(): Promise<{
     })),
     notes,
     settings,
+    images,
   };
 
   const filename = `icetea-note-backup-${dateStamp}.json`;
@@ -80,6 +85,7 @@ export async function exportWorkspaceBackup(): Promise<{
     filename,
     foldersCount: folders.length,
     notesCount: notes.length,
+    imagesCount: images.length,
   };
 }
 
@@ -121,9 +127,31 @@ export function parseWorkspaceBackupFile(
     })
   );
 
+  const normalizedImages: StoredImage[] = Array.isArray(record.images)
+    ? (record.images as Partial<StoredImage>[])
+        .filter(
+          (img) =>
+            typeof img?.id === "string" &&
+            typeof img?.dataUrl === "string" &&
+            img.id.length > 0
+        )
+        .map((img) => ({
+          id: String(img.id),
+          name: typeof img.name === "string" ? img.name : "image",
+          mimeType:
+            typeof img.mimeType === "string" ? img.mimeType : "image/webp",
+          dataUrl: String(img.dataUrl),
+          width: typeof img.width === "number" ? img.width : 0,
+          height: typeof img.height === "number" ? img.height : 0,
+          sizeBytes: typeof img.sizeBytes === "number" ? img.sizeBytes : 0,
+          createdAt:
+            typeof img.createdAt === "number" ? img.createdAt : Date.now(),
+        }))
+    : [];
+
   return {
     app: "ICE-TEA Note",
-    schemaVersion: 2,
+    schemaVersion: 3,
     exportedAt:
       typeof record.exportedAt === "string"
         ? record.exportedAt
@@ -131,6 +159,7 @@ export function parseWorkspaceBackupFile(
     folders: normalizedFolders,
     notes: record.notes as Note[],
     settings,
+    images: normalizedImages,
   };
 }
 
@@ -140,23 +169,36 @@ export async function restoreWorkspaceBackup(
   const normalizedSettings = normalizeSettings(
     backup.settings as unknown as Partial<Record<keyof AppSettings, unknown>>
   );
+  const imagesToRestore = backup.images ?? [];
 
-  await db.transaction("rw", db.folders, db.notes, db.settings, async () => {
-    await Promise.all([
-      db.folders.clear(),
-      db.notes.clear(),
-      db.settings.clear(),
-    ]);
+  await db.transaction(
+    "rw",
+    db.folders,
+    db.notes,
+    db.settings,
+    db.images,
+    async () => {
+      await Promise.all([
+        db.folders.clear(),
+        db.notes.clear(),
+        db.settings.clear(),
+        db.images.clear(),
+      ]);
 
-    if (backup.folders.length > 0) {
-      await db.folders.bulkPut(backup.folders);
+      if (backup.folders.length > 0) {
+        await db.folders.bulkPut(backup.folders);
+      }
+      if (backup.notes.length > 0) {
+        await db.notes.bulkPut(backup.notes);
+      }
+      if (imagesToRestore.length > 0) {
+        await db.images.bulkPut(imagesToRestore);
+      }
+      await db.settings.put(normalizedSettings);
     }
-    if (backup.notes.length > 0) {
-      await db.notes.bulkPut(backup.notes);
-    }
-    await db.settings.put(normalizedSettings);
-  });
+  );
 
+  clearImageCache();
   applySettingsToDocument(normalizedSettings);
 
   const sortedNotes = [...backup.notes].sort(

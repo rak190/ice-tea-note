@@ -670,8 +670,18 @@ input[type="range"].studio-slider {
   .khmernote-editor .tiptap pre,
   .khmernote-editor .tiptap table,
   .khmernote-editor .tiptap [data-type="callout-block"],
-  .khmernote-editor .tiptap [data-type="mermaid-block"] {
+  .khmernote-editor .tiptap [data-type="mermaid-block"],
+  .khmernote-editor .tiptap [data-type="image-block"] {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .print-empty-caption {
+    display: none !important;
+  }
+
+  .khmernote-editor .tiptap [data-type="image-block"] img {
+    max-width: 100% !important;
+    height: auto !important;
   }
 }

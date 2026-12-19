@@ -5,6 +5,7 @@ import type {
   Folder,
   Note,
   NoteContentDoc,
+  StoredImage,
   WorkspaceId,
 } from "@/types";
 import { DEFAULT_SETTINGS, normalizeSettings } from "@/lib/typography";
@@ -15,6 +16,7 @@ export class KhmerNoteDatabase extends Dexie {
   folders!: EntityTable<Folder, "id">;
   notes!: EntityTable<Note, "id">;
   settings!: EntityTable<AppSettings, "id">;
+  images!: EntityTable<StoredImage, "id">;
 
   constructor() {
     super("KhmerNoteStudioDB");
@@ -50,6 +52,13 @@ export class KhmerNoteDatabase extends Dexie {
             }
           });
       });
+
+    this.version(3).stores({
+      folders: "id, name, type, parentId, workspace, createdAt",
+      notes: "id, title, folderId, *tags, updatedAt, createdAt",
+      settings: "id",
+      images: "id, mimeType, createdAt",
+    });
   }
 }
 
@@ -97,6 +106,9 @@ function collectTextFromNode(node: unknown): string {
   }
   if (record.type === "mermaidBlock" && typeof attrs?.code === "string") {
     parts.push(attrs.code);
+  }
+  if (record.type === "imageBlock" && typeof attrs?.caption === "string" && attrs.caption.trim()) {
+    parts.push(attrs.caption.trim());
   }
 
   if (Array.isArray(record.content)) {

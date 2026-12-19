@@ -22,6 +22,7 @@ import {
   CheckSquare,
   CodeBlock,
   FlowArrow,
+  Image as ImageIcon,
   LightbulbFilament,
   ListBullets,
   ListNumbers,
@@ -281,6 +282,25 @@ function buildSlashItems(
       icon: Quotes,
       command: ({ editor, range }) =>
         editor.chain().focus().deleteRange(range).toggleBlockquote().run(),
+    },
+    {
+      id: "image",
+      title: "Image",
+      description: "Upload, paste, or embed an image (រូបភាព)",
+      category: "Basic",
+      keywords: [
+        "image",
+        "img",
+        "photo",
+        "picture",
+        "upload",
+        "screenshot",
+        "រូបភាព",
+      ],
+      icon: ImageIcon,
+      accentColor: "#f59e0b",
+      command: ({ editor, range }) =>
+        editor.chain().focus().deleteRange(range).insertImageBlock().run(),
     },
     {
       id: "divider",
