@@ -2,10 +2,16 @@ import Dexie, { type EntityTable } from "dexie";
 import type { JSONContent } from "@tiptap/core";
 import type {
   AppSettings,
+  ChecklistPeriod,
   Folder,
+  HomeroomChecklistItem,
   Note,
   NoteContentDoc,
   StoredImage,
+  StudentFollowUp,
+  StudentFollowUpCategory,
+  TeachingLogEntry,
+  TeachingLogStatus,
   WorkspaceId,
 } from "@/types";
 import { DEFAULT_SETTINGS, normalizeSettings } from "@/lib/typography";
@@ -17,6 +23,9 @@ export class KhmerNoteDatabase extends Dexie {
   notes!: EntityTable<Note, "id">;
   settings!: EntityTable<AppSettings, "id">;
   images!: EntityTable<StoredImage, "id">;
+  teachingLogs!: EntityTable<TeachingLogEntry, "id">;
+  homeroomChecklists!: EntityTable<HomeroomChecklistItem, "id">;
+  studentFollowUps!: EntityTable<StudentFollowUp, "id">;
 
   constructor() {
     super("KhmerNoteStudioDB");
@@ -58,6 +67,17 @@ export class KhmerNoteDatabase extends Dexie {
       notes: "id, title, folderId, *tags, updatedAt, createdAt",
       settings: "id",
       images: "id, mimeType, createdAt",
+    });
+
+    this.version(4).stores({
+      folders: "id, name, type, parentId, workspace, createdAt",
+      notes: "id, title, folderId, *tags, updatedAt, createdAt",
+      settings: "id",
+      images: "id, mimeType, createdAt",
+      teachingLogs: "id, date, className, folderId, status, noteId, updatedAt",
+      homeroomChecklists: "id, periodType, isDone, sortOrder, createdAt",
+      studentFollowUps:
+        "id, date, studentName, className, category, resolved, createdAt",
     });
   }
 }
@@ -1258,4 +1278,251 @@ export async function updateAppSettings(
 export async function resetAppSettings(): Promise<AppSettings> {
   await db.settings.put(DEFAULT_SETTINGS);
   return DEFAULT_SETTINGS;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Teaching Hub: Daily Per-Class Lesson Logs, Homeroom Checklists & Follow-Ups
+// ─────────────────────────────────────────────────────────────────────────────
+
+export function getTodayDateISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export async function createTeachingLog(params: {
+  date: string;
+  period?: string;
+  className: string;
+  folderId?: string | null;
+  lessonTitle: string;
+  stoppedAt?: string;
+  homework?: string;
+  status?: TeachingLogStatus;
+  notes?: string;
+  noteId?: string | null;
+}): Promise<TeachingLogEntry> {
+  const now = Date.now();
+  const entry: TeachingLogEntry = {
+    id: generateId("tlog"),
+    date: params.date || getTodayDateISO(),
+    period: params.period?.trim() || "P1",
+    className: params.className.trim(),
+    folderId: params.folderId ?? null,
+    lessonTitle: params.lessonTitle.trim(),
+    stoppedAt: params.stoppedAt?.trim() ?? "",
+    homework: params.homework?.trim() ?? "",
+    status: params.status ?? "planned",
+    notes: params.notes?.trim() ?? "",
+    noteId: params.noteId ?? null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await db.teachingLogs.add(entry);
+  return entry;
+}
+
+export async function updateTeachingLog(
+  id: string,
+  updates: Partial<Omit<TeachingLogEntry, "id" | "createdAt">>
+): Promise<void> {
+  await db.teachingLogs.update(id, {
+    ...updates,
+    updatedAt: Date.now(),
+  });
+}
+
+export async function deleteTeachingLog(id: string): Promise<void> {
+  await db.teachingLogs.delete(id);
+}
+
+export async function duplicateTeachingLogForClass(
+  source: TeachingLogEntry,
+  nextClassName: string,
+  nextDate?: string
+): Promise<TeachingLogEntry> {
+  return createTeachingLog({
+    date: nextDate ?? source.date,
+    period: source.period,
+    className: nextClassName,
+    folderId: source.folderId,
+    lessonTitle: source.lessonTitle,
+    stoppedAt: source.stoppedAt,
+    homework: source.homework,
+    status: "planned",
+    notes: source.notes,
+    noteId: null,
+  });
+}
+
+function buildStarterHomeroomChecklists(now: number): HomeroomChecklistItem[] {
+  const items: Array<{ periodType: ChecklistPeriod; title: string }> = [
+    // Daily (ប្រចាំថ្ងៃ)
+    {
+      periodType: "daily",
+      title: "Morning Attendance / ស្រង់វត្តមានសិស្សពេលព្រឹក",
+    },
+    {
+      periodType: "daily",
+      title: "Classroom Cleanliness & Boards / ត្រួតពិនិត្យអនាម័យថ្នាក់ និងក្តារខៀន",
+    },
+    {
+      periodType: "daily",
+      title: "Uniform & Discipline Check / ត្រួតពិនិត្យឯកសណ្ឋាន និងវិន័យសិស្ស",
+    },
+    {
+      periodType: "daily",
+      title: "Absence Follow-Up Calls / ទាក់ទងអាណាព្យាបាលសិស្សអវត្តមាន",
+    },
+    // Weekly (ប្រចាំសប្តាហ៍)
+    {
+      periodType: "weekly",
+      title: "Flag Ceremony & Assembly / ពិធីគោរពទង់ជាតិ និងប្រជុំប្រចាំសប្តាហ៍",
+    },
+    {
+      periodType: "weekly",
+      title: "Weekly Attendance Summary / បូកសរុបវត្តមានសិស្សប្រចាំសប្តាហ៍",
+    },
+    {
+      periodType: "weekly",
+      title: "Cleaning Duty Roster Check / ត្រួតពិនិត្យវេនសម្អាតថ្នាក់ប្រចាំសប្តាហ៍",
+    },
+    {
+      periodType: "weekly",
+      title: "Homeroom Announcements / ផ្សព្វផ្សាយសេចក្តីជូនដំណឹងថ្នាក់",
+    },
+    // Monthly (ប្រចាំខែ)
+    {
+      periodType: "monthly",
+      title: "Monthly Score Sheet & Ranking / បូកសរុបតារាងពិន្ទុ និងចំណាត់ថ្នាក់ប្រចាំខែ",
+    },
+    {
+      periodType: "monthly",
+      title: "Parent Report Booklets / សៀវភៅតាមដានការសិក្សា និងមតិអាណាព្យាបាល",
+    },
+    {
+      periodType: "monthly",
+      title: "Monthly Class Meeting / ប្រជុំថ្នាក់ប្រចាំខែ និងដោះស្រាយបញ្ហាសិស្ស",
+    },
+    // Term (ប្រចាំឆមាស)
+    {
+      periodType: "term",
+      title: "Semester Exam Preparation / រៀបចំបញ្ជីឈ្មោះ និងបន្ទប់ប្រឡងឆមាស",
+    },
+    {
+      periodType: "term",
+      title: "Semester Grades & Conduct Report / បូកសរុបពិន្ទុ និងវាយតម្លៃសីលធម៌ឆមាស",
+    },
+    {
+      periodType: "term",
+      title: "Classroom Inventory & Desk Check / ត្រួតពិនិត្យសម្ភារៈ និងតុកៅអីក្នុងថ្នាក់",
+    },
+  ];
+
+  return items.map((item, idx) => ({
+    id: `hr-starter-${item.periodType}-${idx + 1}`,
+    periodType: item.periodType,
+    title: item.title,
+    isDone: false,
+    lastCompletedDate: null,
+    sortOrder: idx,
+    createdAt: now + idx,
+  }));
+}
+
+export async function ensureHomeroomStarterChecklists(): Promise<void> {
+  const count = await db.homeroomChecklists.count();
+  if (count === 0) {
+    await db.homeroomChecklists.bulkPut(
+      buildStarterHomeroomChecklists(Date.now())
+    );
+  }
+}
+
+export async function createHomeroomChecklistItem(params: {
+  periodType: ChecklistPeriod;
+  title: string;
+}): Promise<HomeroomChecklistItem> {
+  const existing = await db.homeroomChecklists
+    .where("periodType")
+    .equals(params.periodType)
+    .toArray();
+  const maxOrder = existing.reduce((max, i) => Math.max(max, i.sortOrder), -1);
+  const item: HomeroomChecklistItem = {
+    id: generateId("hrchk"),
+    periodType: params.periodType,
+    title: params.title.trim(),
+    isDone: false,
+    lastCompletedDate: null,
+    sortOrder: maxOrder + 1,
+    createdAt: Date.now(),
+  };
+  await db.homeroomChecklists.add(item);
+  return item;
+}
+
+export async function toggleHomeroomChecklistItem(
+  item: HomeroomChecklistItem
+): Promise<void> {
+  const nextDone = !item.isDone;
+  await db.homeroomChecklists.update(item.id, {
+    isDone: nextDone,
+    lastCompletedDate: nextDone ? getTodayDateISO() : item.lastCompletedDate,
+  });
+}
+
+export async function deleteHomeroomChecklistItem(id: string): Promise<void> {
+  await db.homeroomChecklists.delete(id);
+}
+
+export async function resetHomeroomChecklistPeriod(
+  periodType: ChecklistPeriod
+): Promise<void> {
+  await db.homeroomChecklists
+    .where("periodType")
+    .equals(periodType)
+    .modify({ isDone: false });
+}
+
+export async function createStudentFollowUp(params: {
+  date?: string;
+  studentName: string;
+  className: string;
+  category: StudentFollowUpCategory;
+  note: string;
+  parentContacted?: boolean;
+  actionTaken?: string;
+}): Promise<StudentFollowUp> {
+  const now = Date.now();
+  const entry: StudentFollowUp = {
+    id: generateId("sfu"),
+    date: params.date || getTodayDateISO(),
+    studentName: params.studentName.trim(),
+    className: params.className.trim(),
+    category: params.category,
+    note: params.note.trim(),
+    parentContacted: Boolean(params.parentContacted),
+    actionTaken: params.actionTaken?.trim() ?? "",
+    resolved: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await db.studentFollowUps.add(entry);
+  return entry;
+}
+
+export async function updateStudentFollowUp(
+  id: string,
+  updates: Partial<Omit<StudentFollowUp, "id" | "createdAt">>
+): Promise<void> {
+  await db.studentFollowUps.update(id, {
+    ...updates,
+    updatedAt: Date.now(),
+  });
+}
+
+export async function deleteStudentFollowUp(id: string): Promise<void> {
+  await db.studentFollowUps.delete(id);
 }

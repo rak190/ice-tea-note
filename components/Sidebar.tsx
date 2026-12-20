@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  CalendarCheck,
   CaretDown,
   CaretRight,
   ChalkboardTeacher,
@@ -34,6 +35,9 @@ interface SidebarProps {
   folders: Folder[];
   notes: Note[];
   activeNoteId: string | null;
+  isTeachingHubActive?: boolean;
+  teachingHubBadgeCount?: number;
+  onOpenTeachingHub?: () => void;
   onSwitchWorkspace: (workspace: WorkspaceId) => void;
   onToggleCollapse: () => void;
   onCloseMobile: () => void;
@@ -61,6 +65,9 @@ export function Sidebar({
   folders,
   notes,
   activeNoteId,
+  isTeachingHubActive = false,
+  teachingHubBadgeCount = 0,
+  onOpenTeachingHub,
   onSwitchWorkspace,
   onToggleCollapse,
   onCloseMobile,
@@ -474,6 +481,60 @@ export function Sidebar({
 
         {/* Scrollable Navigation Tree */}
         <div className="flex-1 overflow-y-auto px-2.5 py-1.5 space-y-4">
+          {/* Teaching Workspace: Today & Homeroom Hub Shortcut */}
+          {isTeaching && onOpenTeachingHub && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenTeachingHub();
+                onCloseMobile();
+              }}
+              className="flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition"
+              style={
+                isTeachingHubActive
+                  ? {
+                      borderColor: "var(--accent-primary)",
+                      backgroundColor: "var(--accent-soft)",
+                      color: "var(--accent-primary)",
+                    }
+                  : {
+                      borderColor: "var(--border-subtle)",
+                      backgroundColor: "var(--bg-surface)",
+                      color: "var(--text-primary)",
+                    }
+              }
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                  style={{
+                    backgroundColor: isTeachingHubActive
+                      ? "var(--accent-primary)"
+                      : "var(--bg-canvas)",
+                    color: isTeachingHubActive
+                      ? "#ffffff"
+                      : "var(--accent-primary)",
+                  }}
+                >
+                  <CalendarCheck size={16} weight="duotone" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold">
+                    Today &amp; Homeroom
+                  </p>
+                  <p className="truncate text-[10px] text-[var(--text-muted)]">
+                    Daily Classes &amp; Admin
+                  </p>
+                </div>
+              </div>
+              {teachingHubBadgeCount > 0 && (
+                <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400">
+                  {teachingHubBadgeCount}
+                </span>
+              )}
+            </button>
+          )}
+
           {/* Pinned Notes Section */}
           <div>
             <div className="mb-1 flex items-center justify-between px-2">

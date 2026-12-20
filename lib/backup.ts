@@ -1,16 +1,27 @@
 import { db } from "@/lib/db";
 import { clearImageCache } from "@/lib/images";
 import { applySettingsToDocument, normalizeSettings } from "@/lib/typography";
-import type { AppSettings, Folder, Note, StoredImage } from "@/types";
+import type {
+  AppSettings,
+  Folder,
+  HomeroomChecklistItem,
+  Note,
+  StoredImage,
+  StudentFollowUp,
+  TeachingLogEntry,
+} from "@/types";
 
 export interface WorkspaceBackupPayload {
   app: "ICE-TEA Note";
-  schemaVersion: 2 | 3;
+  schemaVersion: 2 | 3 | 4;
   exportedAt: string;
   folders: Folder[];
   notes: Note[];
   settings: AppSettings;
   images?: StoredImage[];
+  teachingLogs?: TeachingLogEntry[];
+  homeroomChecklists?: HomeroomChecklistItem[];
+  studentFollowUps?: StudentFollowUp[];
 }
 
 export function downloadTextFile(
@@ -44,11 +55,22 @@ export async function exportWorkspaceBackup(): Promise<{
   notesCount: number;
   imagesCount: number;
 }> {
-  const [folders, notes, rawSettings, images] = await Promise.all([
+  const [
+    folders,
+    notes,
+    rawSettings,
+    images,
+    teachingLogs,
+    homeroomChecklists,
+    studentFollowUps,
+  ] = await Promise.all([
     db.folders.toArray(),
     db.notes.toArray(),
     db.settings.get("default"),
     db.images.toArray(),
+    db.teachingLogs.toArray(),
+    db.homeroomChecklists.toArray(),
+    db.studentFollowUps.toArray(),
   ]);
 
   const settings = normalizeSettings(
@@ -63,7 +85,7 @@ export async function exportWorkspaceBackup(): Promise<{
 
   const payload: WorkspaceBackupPayload = {
     app: "ICE-TEA Note",
-    schemaVersion: 3,
+    schemaVersion: 4,
     exportedAt: now.toISOString(),
     folders: folders.map((f) => ({
       ...f,
@@ -72,6 +94,9 @@ export async function exportWorkspaceBackup(): Promise<{
     notes,
     settings,
     images,
+    teachingLogs,
+    homeroomChecklists,
+    studentFollowUps,
   };
 
   const filename = `icetea-note-backup-${dateStamp}.json`;
@@ -151,7 +176,7 @@ export function parseWorkspaceBackupFile(
 
   return {
     app: "ICE-TEA Note",
-    schemaVersion: 3,
+    schemaVersion: 4,
     exportedAt:
       typeof record.exportedAt === "string"
         ? record.exportedAt
@@ -160,6 +185,15 @@ export function parseWorkspaceBackupFile(
     notes: record.notes as Note[],
     settings,
     images: normalizedImages,
+    teachingLogs: Array.isArray(record.teachingLogs)
+      ? (record.teachingLogs as TeachingLogEntry[])
+      : [],
+    homeroomChecklists: Array.isArray(record.homeroomChecklists)
+      ? (record.homeroomChecklists as HomeroomChecklistItem[])
+      : [],
+    studentFollowUps: Array.isArray(record.studentFollowUps)
+      ? (record.studentFollowUps as StudentFollowUp[])
+      : [],
   };
 }
 
@@ -170,19 +204,30 @@ export async function restoreWorkspaceBackup(
     backup.settings as unknown as Partial<Record<keyof AppSettings, unknown>>
   );
   const imagesToRestore = backup.images ?? [];
+  const teachingLogsToRestore = backup.teachingLogs ?? [];
+  const checklistsToRestore = backup.homeroomChecklists ?? [];
+  const followUpsToRestore = backup.studentFollowUps ?? [];
 
   await db.transaction(
     "rw",
-    db.folders,
-    db.notes,
-    db.settings,
-    db.images,
+    [
+      db.folders,
+      db.notes,
+      db.settings,
+      db.images,
+      db.teachingLogs,
+      db.homeroomChecklists,
+      db.studentFollowUps,
+    ],
     async () => {
       await Promise.all([
         db.folders.clear(),
         db.notes.clear(),
         db.settings.clear(),
         db.images.clear(),
+        db.teachingLogs.clear(),
+        db.homeroomChecklists.clear(),
+        db.studentFollowUps.clear(),
       ]);
 
       if (backup.folders.length > 0) {
@@ -193,6 +238,15 @@ export async function restoreWorkspaceBackup(
       }
       if (imagesToRestore.length > 0) {
         await db.images.bulkPut(imagesToRestore);
+      }
+      if (teachingLogsToRestore.length > 0) {
+        await db.teachingLogs.bulkPut(teachingLogsToRestore);
+      }
+      if (checklistsToRestore.length > 0) {
+        await db.homeroomChecklists.bulkPut(checklistsToRestore);
+      }
+      if (followUpsToRestore.length > 0) {
+        await db.studentFollowUps.bulkPut(followUpsToRestore);
       }
       await db.settings.put(normalizedSettings);
     }

@@ -7,22 +7,28 @@ import type {
   AppSettings,
   Folder,
   FolderType,
+  HomeroomChecklistItem,
   Note,
+  StudentFollowUp,
+  TeachingLogEntry,
   WorkspaceId,
 } from "@/types";
 import {
+  buildContentJSONFromText,
   createNoteInFolder,
   createSemesterFolder,
   createSubjectFolder,
   db,
   deleteFolderCascade,
   deleteNoteById,
+  ensureHomeroomStarterChecklists,
   ensureInitialSeed,
   loadDemoNotes,
   resetAppSettings,
   toggleNotePin,
   updateAppSettings,
   updateFolderFields,
+  updateTeachingLog,
 } from "@/lib/db";
 import {
   applySettingsToDocument,
@@ -37,9 +43,11 @@ import { AppearancePanel } from "@/components/AppearancePanel";
 import { NewSubjectModal } from "@/components/NewSubjectModal";
 import { CommandPalette } from "@/components/CommandPalette";
 import { PomodoroTimer } from "@/components/PomodoroTimer";
+import { TeachingDashboard } from "@/components/TeachingDashboard";
 
 export function WorkspaceShell() {
   const [isReady, setIsReady] = useState(false);
+  const [activeView, setActiveView] = useState<"editor" | "teaching-hub">("editor");
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -66,7 +74,8 @@ export function WorkspaceShell() {
   useEffect(() => {
     let mounted = true;
     ensureInitialSeed()
-      .then((initialNoteId) => {
+      .then(async (initialNoteId) => {
+        await ensureHomeroomStarterChecklists();
         if (!mounted) return;
         if (initialNoteId) {
           setActiveNoteId((prev) => prev ?? initialNoteId);
@@ -110,6 +119,21 @@ export function WorkspaceShell() {
 
   const folders = useLiveQuery(() => db.folders.toArray(), [], [] as Folder[]);
   const notes = useLiveQuery(() => db.notes.toArray(), [], [] as Note[]);
+  const teachingLogs = useLiveQuery(
+    () => db.teachingLogs.toArray(),
+    [],
+    [] as TeachingLogEntry[]
+  );
+  const homeroomChecklists = useLiveQuery(
+    () => db.homeroomChecklists.toArray(),
+    [],
+    [] as HomeroomChecklistItem[]
+  );
+  const studentFollowUps = useLiveQuery(
+    () => db.studentFollowUps.toArray(),
+    [],
+    [] as StudentFollowUp[]
+  );
   const rawSettings = useLiveQuery(() => db.settings.get("default"), []);
 
   const settings: AppSettings = useMemo(
@@ -193,6 +217,61 @@ export function WorkspaceShell() {
     if (nextWorkspace === activeWorkspace) return;
     handleUpdateSettings({ activeWorkspace: nextWorkspace });
     setActiveNoteId(null);
+    setActiveView(nextWorkspace === "teaching" ? "teaching-hub" : "editor");
+  }
+
+  const teachingHubBadgeCount = useMemo(() => {
+    const remainingDaily = homeroomChecklists.filter(
+      (c) => c.periodType === "daily" && !c.isDone
+    ).length;
+    const openCases = studentFollowUps.filter((f) => !f.resolved).length;
+    return remainingDaily + openCases;
+  }, [homeroomChecklists, studentFollowUps]);
+
+  const showTeachingHub =
+    activeWorkspace === "teaching" && activeView === "teaching-hub";
+
+  async function handleOpenOrCreateLessonNote(entry: TeachingLogEntry) {
+    if (entry.noteId) {
+      const existing = notes.find((n) => n.id === entry.noteId);
+      if (existing) {
+        setActiveNoteId(existing.id);
+        setActiveView("editor");
+        return;
+      }
+    }
+
+    const targetFolderId =
+      entry.folderId && workspaceSubjectIds.has(entry.folderId)
+        ? entry.folderId
+        : subjects[0]?.id ?? null;
+
+    if (!targetFolderId) {
+      setFolderModal({
+        isOpen: true,
+        mode: semesters.length === 0 ? "semester" : "subject",
+        semesterId: semesters[0]?.id ?? null,
+      });
+      return;
+    }
+
+    const title = `${entry.className} — ${entry.lessonTitle} (${entry.date})`;
+    const starterBody = [
+      `Class: ${entry.className} (${entry.period}) | Date: ${entry.date}`,
+      entry.stoppedAt ? `Stopped At: ${entry.stoppedAt}` : "Stopped At: ",
+      entry.homework ? `Homework: ${entry.homework}` : "Homework: ",
+      "",
+      "Teaching Notes & Reflections:",
+      "- ",
+    ].join("\n");
+
+    const created = await createNoteInFolder(targetFolderId, title, {
+      contentJSON: buildContentJSONFromText(starterBody),
+      tags: ["lesson-log", entry.className.toLowerCase()],
+    });
+    await updateTeachingLog(entry.id, { noteId: created.id });
+    setActiveNoteId(created.id);
+    setActiveView("editor");
   }
 
   async function resolveTargetSubjectId(
@@ -222,6 +301,7 @@ export function WorkspaceShell() {
 
     const created = await createNoteInFolder(targetSubjectId);
     setActiveNoteId(created.id);
+    setActiveView("editor");
     setIsMobileSidebarOpen(false);
   }
 
@@ -251,6 +331,7 @@ export function WorkspaceShell() {
       }
     );
     setActiveNoteId(created.id);
+    setActiveView("editor");
     setIsMobileSidebarOpen(false);
   }
 
@@ -340,11 +421,17 @@ export function WorkspaceShell() {
           activeWorkspace={activeWorkspace}
           folders={folders}
           notes={notes}
-          activeNoteId={resolvedActiveNote?.id ?? null}
+          activeNoteId={showTeachingHub ? null : resolvedActiveNote?.id ?? null}
+          isTeachingHubActive={showTeachingHub}
+          teachingHubBadgeCount={teachingHubBadgeCount}
+          onOpenTeachingHub={() => setActiveView("teaching-hub")}
           onSwitchWorkspace={handleSwitchWorkspace}
           onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
-          onSelectNote={(id) => setActiveNoteId(id)}
+          onSelectNote={(id) => {
+            setActiveNoteId(id);
+            setActiveView("editor");
+          }}
           onCreateNote={(subjectId) => void handleCreateNote(subjectId)}
           onCreateNoteFromTemplate={(tplId, subjectId) =>
             void handleCreateNoteFromTemplate(tplId, subjectId)
@@ -372,38 +459,58 @@ export function WorkspaceShell() {
         />
       )}
 
-      {/* 2. Main Editor Area */}
-      <NoteEditor
-        note={resolvedActiveNote}
-        activeWorkspace={activeWorkspace}
-        folders={folders}
-        typographySignature={typographySignature}
-        isSidebarCollapsed={isSidebarCollapsed}
-        isAppearanceOpen={isAppearanceOpen}
-        isFocusMode={isFocusMode}
-        isStudyMode={isStudyMode}
-        pendingMarkdownImport={pendingMarkdownImport}
-        onClearMarkdownImport={() => setPendingMarkdownImport(null)}
-        onOpenSidebar={() => setIsSidebarCollapsed(false)}
-        onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        onToggleFocusMode={() => {
-          setIsFocusMode((prev) => !prev);
-          setIsAppearanceOpen(false);
-        }}
-        onToggleStudyMode={() => setIsStudyMode((prev) => !prev)}
-        onToggleAppearance={() => setIsAppearanceOpen((prev) => !prev)}
-        onCreateNote={() => void handleCreateNote()}
-        onCreateNoteFromTemplate={(tplId) =>
-          void handleCreateNoteFromTemplate(tplId)
-        }
-        onTogglePinNote={(note) => void toggleNotePin(note.id, note.isPinned)}
-        onDeleteNote={(noteId) => void handleDeleteNote(noteId)}
-        onImportMarkdown={handleImportMarkdown}
-        onBackupRestored={(nextNoteId) => {
-          setActiveNoteId(nextNoteId);
-        }}
-      />
+      {/* 2. Main Area: Teaching & Homeroom Hub OR Note Editor */}
+      {showTeachingHub ? (
+        <TeachingDashboard
+          teachingFolders={subjects}
+          teachingLogs={teachingLogs}
+          homeroomChecklists={homeroomChecklists}
+          studentFollowUps={studentFollowUps}
+          isSidebarCollapsed={isSidebarCollapsed}
+          isAppearanceOpen={isAppearanceOpen}
+          onOpenSidebar={() => setIsSidebarCollapsed(false)}
+          onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          onToggleAppearance={() => setIsAppearanceOpen((prev) => !prev)}
+          onOpenOrCreateLessonNote={handleOpenOrCreateLessonNote}
+          onCreateDailyTeachingNote={() => {
+            setActiveView("editor");
+            void handleCreateNoteFromTemplate("daily-teaching-log");
+          }}
+        />
+      ) : (
+        <NoteEditor
+          note={resolvedActiveNote}
+          activeWorkspace={activeWorkspace}
+          folders={folders}
+          typographySignature={typographySignature}
+          isSidebarCollapsed={isSidebarCollapsed}
+          isAppearanceOpen={isAppearanceOpen}
+          isFocusMode={isFocusMode}
+          isStudyMode={isStudyMode}
+          pendingMarkdownImport={pendingMarkdownImport}
+          onClearMarkdownImport={() => setPendingMarkdownImport(null)}
+          onOpenSidebar={() => setIsSidebarCollapsed(false)}
+          onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          onToggleFocusMode={() => {
+            setIsFocusMode((prev) => !prev);
+            setIsAppearanceOpen(false);
+          }}
+          onToggleStudyMode={() => setIsStudyMode((prev) => !prev)}
+          onToggleAppearance={() => setIsAppearanceOpen((prev) => !prev)}
+          onCreateNote={() => void handleCreateNote()}
+          onCreateNoteFromTemplate={(tplId) =>
+            void handleCreateNoteFromTemplate(tplId)
+          }
+          onTogglePinNote={(note) => void toggleNotePin(note.id, note.isPinned)}
+          onDeleteNote={(noteId) => void handleDeleteNote(noteId)}
+          onImportMarkdown={handleImportMarkdown}
+          onBackupRestored={(nextNoteId) => {
+            setActiveNoteId(nextNoteId);
+          }}
+        />
+      )}
 
       {/* 3. Right Slide-Over Appearance & Typography Studio (Hidden in Focus Mode) */}
       {!isFocusMode && (
@@ -457,6 +564,7 @@ export function WorkspaceShell() {
             handleUpdateSettings({ activeWorkspace: targetWorkspace });
           }
           setActiveNoteId(id);
+          setActiveView("editor");
         }}
         onCreateNote={() => void handleCreateNote()}
         onToggleFocusMode={() => {

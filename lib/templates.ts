@@ -1,6 +1,7 @@
 import type { NoteContentDoc, WorkspaceId } from "@/types";
 
 export type NoteTemplateId =
+  | "daily-teaching-log"
   | "lesson-plan"
   | "homeroom-log"
   | "class-quiz"
@@ -35,6 +36,141 @@ function headerCell(text: string): Record<string, unknown> {
 }
 
 export const NOTE_TEMPLATES: NoteTemplateDefinition[] = [
+  {
+    id: "daily-teaching-log",
+    name: "Daily Teaching Journal",
+    subtitle: "Subject & Homeroom — Everyday class recap, stopped-at & tomorrow prep",
+    recommendedWorkspace: "teaching",
+    defaultTitle: `Daily Teaching Log / កំណត់ត្រាបង្រៀនប្រចាំថ្ងៃ (${new Date().toISOString().slice(0, 10)})`,
+    defaultTags: ["daily-log", "teaching", "ប្រចាំថ្ងៃ"],
+    buildContent: () => ({
+      type: "doc",
+      plainText:
+        "Daily Teaching Journal កំណត់ត្រាបង្រៀនប្រចាំថ្ងៃ Classes Taught Today Stopped At Homework Homeroom Notes Tomorrow Prep",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [
+            {
+              type: "text",
+              text: "Daily Teaching Journal / កំណត់ត្រាបង្រៀនប្រចាំថ្ងៃ",
+            },
+          ],
+        },
+        {
+          type: "table",
+          content: [
+            {
+              type: "tableRow",
+              content: [
+                headerCell("Period / ម៉ោង"),
+                headerCell("Class / ថ្នាក់"),
+                headerCell("Lesson / មេរៀន"),
+                headerCell("Stopped At / ត្រឹមចំណុច"),
+                headerCell("Homework / កិច្ចការផ្ទះ"),
+              ],
+            },
+            {
+              type: "tableRow",
+              content: [
+                cell("P1"),
+                cell("8A"),
+                cell(""),
+                cell(""),
+                cell(""),
+              ],
+            },
+            {
+              type: "tableRow",
+              content: [
+                cell("P2"),
+                cell("8B"),
+                cell(""),
+                cell(""),
+                cell(""),
+              ],
+            },
+            {
+              type: "tableRow",
+              content: [
+                cell("P3"),
+                cell("9A"),
+                cell(""),
+                cell(""),
+                cell(""),
+              ],
+            },
+          ],
+        },
+        {
+          type: "heading",
+          attrs: { level: 3 },
+          content: [
+            {
+              type: "text",
+              text: "Homeroom & Student Notes — កំណត់សម្គាល់គ្រូបន្ទុកថ្នាក់",
+            },
+          ],
+        },
+        {
+          type: "taskList",
+          content: [
+            {
+              type: "taskItem",
+              attrs: { checked: false },
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    {
+                      type: "text",
+                      text: "Attendance recorded & absent parents notified / ស្រង់វត្តមាន និងទាក់ទងអាណាព្យាបាល",
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              type: "taskItem",
+              attrs: { checked: false },
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    {
+                      type: "text",
+                      text: "Prepare slides / worksheets for tomorrow / រៀបចំឯកសារបង្រៀនសម្រាប់ថ្ងៃស្អែក",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "calloutBlock",
+          attrs: { variant: "exam-tip" },
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                {
+                  type: "text",
+                  marks: [{ type: "bold" }],
+                  text: "Adjustments for Tomorrow (កែសម្រួលសម្រាប់ថ្ងៃស្អែក): ",
+                },
+                {
+                  type: "text",
+                  text: "Review tricky concepts from today's exercise before starting the next section.",
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+  },
   {
     id: "lesson-plan",
     name: "Lesson Plan & Class Progress",

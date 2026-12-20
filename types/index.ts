@@ -47,6 +47,56 @@ export interface StoredImage {
   createdAt: number;
 }
 
+export type TeachingLogStatus = "planned" | "taught" | "needs-review";
+
+export interface TeachingLogEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  period: string; // e.g., "P1", "P2", "Morning"
+  className: string; // e.g., "8A", "8B", "9C"
+  folderId: string | null; // Linked Teaching subject/class folder
+  lessonTitle: string;
+  stoppedAt: string; // Page / slide / exercise stopped at
+  homework: string;
+  status: TeachingLogStatus;
+  notes: string;
+  noteId: string | null; // Linked full TipTap lesson note
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type ChecklistPeriod = "daily" | "weekly" | "monthly" | "term";
+
+export interface HomeroomChecklistItem {
+  id: string;
+  periodType: ChecklistPeriod;
+  title: string;
+  isDone: boolean;
+  lastCompletedDate: string | null;
+  sortOrder: number;
+  createdAt: number;
+}
+
+export type StudentFollowUpCategory =
+  | "absent-late"
+  | "behavior"
+  | "academic"
+  | "health-other";
+
+export interface StudentFollowUp {
+  id: string;
+  date: string; // YYYY-MM-DD
+  studentName: string;
+  className: string;
+  category: StudentFollowUpCategory;
+  note: string;
+  parentContacted: boolean;
+  actionTaken: string;
+  resolved: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type ThemeId =
   | "notion-dark"
   | "paper-light"
